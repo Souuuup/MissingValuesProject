@@ -21,22 +21,27 @@ def simulate_missingness(
     X: np.ndarray,
     mechanism: str,
     missing_rate: float = 0.2,
-    target_column: int = 0,
+    target_columns: tuple[int, ...] = (0, 1, 2),
     random_state: int = 42,
 ) -> np.ndarray:
-    #Use pyampute to mask one feature under MCAR, MAR, or MNAR.
+
+    #Use pyampute to mask selected features under MCAR, MAR, or MNAR.
     mechanism = mechanism.upper()
     if mechanism not in {"MCAR", "MAR", "MNAR"}:
         raise ValueError("mechanism must be 'MCAR', 'MAR', or 'MNAR'.")
     if not 0 <= missing_rate < 1: #missing rate must be between 0 and 1
         raise ValueError("missing_rate must be at least 0 and less than 1.")
+    if not target_columns or any(
+        column < 0 or column >= X.shape[1] for column in target_columns
+    ):
+        raise ValueError("target_columns must contain valid feature indices.")
 
     pattern = {
-        "incomplete_vars": [target_column],
+        "incomplete_vars": list(target_columns),
         "mechanism": mechanism,
     }
     if mechanism == "MNAR":
-        pattern["weights"] = {target_column: 1}
+        pattern["weights"] = {column: 1 for column in target_columns}
 
     return MultivariateAmputation(
         prop=missing_rate,
@@ -50,9 +55,10 @@ X = breast_cancer.data
 y = breast_cancer.target
 target_names = breast_cancer.target_names
 
-# Define the target column and missing rates to test
-target_column = 0
+# Define the features to mask and missing rates to test
+target_columns = (0, 1, 2)
 missing_rates = (0.05, 0.10, 0.20, 0.30, 0.50)
+plot_rates = (0, *missing_rates)
 mechanisms = ("MCAR", "MAR", "MNAR")
 imputer_factories = {
     "Mean": lambda: SimpleImputer(strategy="mean"),
@@ -74,6 +80,18 @@ x_train, x_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, random_state=42
 )
 
+baseline_accuracies = {}
+for imputer_name, make_imputer in imputer_factories.items():
+    baseline_model = make_pipeline(
+        StandardScaler(),
+        make_imputer(),
+        LogisticRegression(random_state=42),
+    )
+    baseline_model.fit(x_train, y_train)
+    baseline_accuracy = accuracy_score(y_test, baseline_model.predict(x_test))
+    baseline_accuracies[imputer_name] = baseline_accuracy
+    print(f"Baseline (0% missing) | {imputer_name} | accuracy: {baseline_accuracy:.2f}")
+
 # Compare imputation methods for each missing rate and mechanism.
 for missing_rate in missing_rates:
     for mechanism in mechanisms:
@@ -81,19 +99,22 @@ for missing_rate in missing_rates:
             x_train,
             mechanism,
             missing_rate=missing_rate,
-            target_column=target_column,
+            target_columns=target_columns,
             random_state=42,
         )
         x_test_missing = simulate_missingness(
             x_test,
             mechanism,
             missing_rate=missing_rate,
-            target_column=target_column,
+            target_columns=target_columns,
             random_state=43,
         )
         actual_missing_rate = np.isnan(
             np.concatenate(
-                (x_train_missing[:, target_column], x_test_missing[:, target_column])
+                (
+                    x_train_missing[:, target_columns],
+                    x_test_missing[:, target_columns],
+                )
             )
         ).mean()
 
@@ -110,11 +131,16 @@ for missing_rate in missing_rates:
 
             print(
                 f"{mechanism} | {imputer_name} | requested: {missing_rate:.0%} | "
-                f"actual: {actual_missing_rate:.1%} | accuracy: {accuracy:.2f}"
+                f"actual: {actual_missing_rate:.1%} across selected features | "
+                f"accuracy: {accuracy:.2f}"
             )
 
+for mechanism in mechanisms:
+    for imputer_name, baseline_accuracy in baseline_accuracies.items():
+        accuracy_results[mechanism][imputer_name].insert(0, baseline_accuracy)
+
 fig, axes = plt.subplots(1, len(mechanisms), figsize=(16, 5), sharey=True)
-positions = np.arange(len(missing_rates))
+positions = np.arange(len(plot_rates))
 bar_width = 0.8 / len(imputer_factories)
 
 for ax, mechanism in zip(axes, mechanisms):
@@ -129,7 +155,7 @@ for ax, mechanism in zip(axes, mechanisms):
         )
     ax.set_title(mechanism)
     ax.set_xlabel("Missing rate (%)")
-    ax.set_xticks(positions, [f"{rate:.0%}" for rate in missing_rates])
+    ax.set_xticks(positions, [f"{rate:.0%}" for rate in plot_rates])
     ax.grid(axis="y", alpha=0.3)
     ax.legend(title="Imputer")
 
