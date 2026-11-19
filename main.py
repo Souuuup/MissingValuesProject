@@ -3,6 +3,7 @@ from sklearn.datasets import load_breast_cancer #import data
 #import libraries for data manipulation and visualization
 import numpy as np
 import matplotlib.pyplot as plt
+import time
 #import libraries for imputation and classification
 from sklearn.experimental import enable_iterative_imputer  # Required to enable
 from sklearn.impute import IterativeImputer
@@ -76,21 +77,33 @@ accuracy_results = {
     mechanism: {name: [] for name in imputer_factories}
     for mechanism in mechanisms
 }
+runtime_results = {
+    mechanism: {name: [] for name in imputer_factories}
+    for mechanism in mechanisms
+}
 x_train, x_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, random_state=42
 )
 
 baseline_accuracies = {}
+baseline_runtimes = {}
 for imputer_name, make_imputer in imputer_factories.items():
     baseline_model = make_pipeline(
         StandardScaler(),
         make_imputer(),
         LogisticRegression(random_state=42),
     )
+    start_time = time.perf_counter()
     baseline_model.fit(x_train, y_train)
-    baseline_accuracy = accuracy_score(y_test, baseline_model.predict(x_test))
+    baseline_predictions = baseline_model.predict(x_test)
+    baseline_runtime = time.perf_counter() - start_time
+    baseline_accuracy = accuracy_score(y_test, baseline_predictions)
     baseline_accuracies[imputer_name] = baseline_accuracy
-    print(f"Baseline (0% missing) | {imputer_name} | accuracy: {baseline_accuracy:.2f}")
+    baseline_runtimes[imputer_name] = baseline_runtime
+    print(
+        f"Baseline (0% missing) | {imputer_name} | "
+        f"accuracy: {baseline_accuracy:.2f} | runtime: {baseline_runtime:.4f}s"
+    )
 
 # Compare imputation methods for each missing rate and mechanism.
 for missing_rate in missing_rates:
@@ -124,20 +137,28 @@ for missing_rate in missing_rates:
                 make_imputer(),
                 LogisticRegression(random_state=42),
             )
+            start_time = time.perf_counter()
             model.fit(x_train_missing, y_train)
             y_pred = model.predict(x_test_missing)
+            runtime = time.perf_counter() - start_time
             accuracy = accuracy_score(y_test, y_pred)
             accuracy_results[mechanism][imputer_name].append(accuracy)
+            runtime_results[mechanism][imputer_name].append(runtime)
 
             print(
                 f"{mechanism} | {imputer_name} | requested: {missing_rate:.0%} | "
                 f"actual: {actual_missing_rate:.1%} across selected features | "
-                f"accuracy: {accuracy:.2f}"
+                f"accuracy: {accuracy:.2f} | runtime: {runtime:.4f}s"
             )
 
 for mechanism in mechanisms:
-    for imputer_name, baseline_accuracy in baseline_accuracies.items():
-        accuracy_results[mechanism][imputer_name].insert(0, baseline_accuracy)
+    for imputer_name in imputer_factories:
+        accuracy_results[mechanism][imputer_name].insert(
+            0, baseline_accuracies[imputer_name]
+        )
+        runtime_results[mechanism][imputer_name].insert(
+            0, baseline_runtimes[imputer_name]
+        )
 
 fig, axes = plt.subplots(1, len(mechanisms), figsize=(16, 5), sharey=True)
 positions = np.arange(len(plot_rates))
@@ -162,4 +183,40 @@ for ax, mechanism in zip(axes, mechanisms):
 axes[0].set_ylabel("Accuracy")
 fig.suptitle("Classification accuracy by imputation method")
 fig.tight_layout()
+plt.ylim(0.9, 1.0)
+plt.show()
+
+runtime_fig, runtime_axes = plt.subplots(
+    1, len(mechanisms), figsize=(18, 5)
+)
+rate_labels = [f"{rate:.0%}" for rate in plot_rates]
+for ax, mechanism in zip(runtime_axes, mechanisms):
+    row_labels = list(runtime_results[mechanism])
+    cell_values = [
+        [f"{runtime:.4f}" for runtime in runtime_results[mechanism][imputer_name]]
+        for imputer_name in row_labels
+    ]
+    ax.set_title(mechanism)
+    ax.axis("off")
+    table = ax.table(
+        cellText=cell_values,
+        rowLabels=row_labels,
+        colLabels=rate_labels,
+        cellLoc="center",
+        rowLoc="center",
+        loc="center",
+    )
+    table.auto_set_font_size(False)
+    table.set_fontsize(9)
+    table.scale(1, 1.8)
+
+runtime_fig.suptitle("Fit-and-predict runtime (seconds) by missingness mechanism")
+runtime_fig.text(
+    0.5,
+    0.04,
+    "Elapsed wall-clock time for model fitting and prediction; "
+    "missingness simulation is excluded.",
+    ha="center",
+)
+runtime_fig.tight_layout(rect=(0, 0.1, 1, 0.9))
 plt.show()

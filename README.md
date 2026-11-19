@@ -7,3 +7,5 @@ https://rianneschouten.github.io/pyampute/build/html/index.html
 
 The benchmark includes a 0% missing-data baseline and simulates missingness
 in the first three breast-cancer features at each configured rate.
+It also plots fit-and-predict runtime for each imputer; missing-data
+generation time is excluded.
