@@ -1,2 +1,0 @@
-have the results print to a text file / table
-add more benchmarking tools (f1, MAE, RMSE, runtime, ect.)

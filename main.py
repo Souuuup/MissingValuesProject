@@ -1,10 +1,12 @@
+import argparse #import libraries for command-line argument parsing
+from pathlib import Path #import library for handling file paths
 from pyampute.ampute import MultivariateAmputation #import missing data simulation library
 from sklearn.datasets import load_breast_cancer #import data
 #import libraries for data manipulation and visualization
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 import time
-import csv
 #import libraries for imputation and classification
 from sklearn.experimental import enable_iterative_imputer  # Required to enable
 from sklearn.impute import IterativeImputer
@@ -13,302 +15,262 @@ from sklearn.impute import KNNImputer # imputer for KNN
 from sklearn.impute import SimpleImputer # imputer for mean and median
 from sklearn.linear_model import LogisticRegression # downstream classifier
 #accuracy metrics and train/test split
-from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, mean_squared_error
-from sklearn.model_selection import train_test_split
-from sklearn.pipeline import make_pipeline 
-from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import accuracy_score, f1_score, log_loss, mean_absolute_error, mean_squared_error # metrics for evaluation
+from sklearn.model_selection import train_test_split # train/test split function
+from sklearn.preprocessing import StandardScaler # standard scaler for feature scaling
+from sklearn.tree import DecisionTreeClassifier #downstream classifier
+
+#constants for missing rates and mechanisms
+MISSING_RATES = (0.05, 0.10, 0.20, 0.30, 0.50)
+MECHANISMS = ("MCAR", "MAR", "MNAR")
+IMPUTERS = {
+    "Mean": lambda seed: SimpleImputer(strategy="mean"),
+    "Median": lambda seed: SimpleImputer(strategy="median"),
+    "KNN": lambda seed: KNNImputer(n_neighbors=5),
+    "Iterative": lambda seed: IterativeImputer(max_iter=10, random_state=seed),
+    "Random forest": lambda seed: IterativeImputer(
+        estimator=RandomForestRegressor(n_estimators=30, random_state=seed, n_jobs=-1),
+        max_iter=10,
+        random_state=seed,
+        skip_complete=True, #skip complete cases to speed up imputation by 100x (200s -> 2s)
+    ),
+}
+CLASSIFIERS = {
+    "Logistic Regression": lambda seed: LogisticRegression(max_iter=1000, random_state=seed),
+    "Decision Tree": lambda seed: DecisionTreeClassifier(random_state=seed),
+}
 
 #function to simulate missingness in the dataset using pyampute
 def simulate_missingness(
     X: np.ndarray,
     mechanism: str,
     missing_rate: float = 0.2,
-    target_columns: tuple[int, ...] = (0, 1, 2),
-    random_state: int = 42,
+    columns: tuple[int, ...] = (0, 1, 2),
+    seed: int = 0,
 ) -> np.ndarray:
-
-    #Use pyampute to mask selected features under MCAR, MAR, or MNAR.
     mechanism = mechanism.upper()
-    if mechanism not in {"MCAR", "MAR", "MNAR"}:
+    if mechanism not in MECHANISMS:
         raise ValueError("mechanism must be 'MCAR', 'MAR', or 'MNAR'.")
-    if not 0 <= missing_rate < 1: #missing rate must be between 0 and 1
+    if not 0 <= missing_rate < 1:
         raise ValueError("missing_rate must be at least 0 and less than 1.")
-    if not target_columns or any(
-        column < 0 or column >= X.shape[1] for column in target_columns
-    ):
-        raise ValueError("target_columns must contain valid feature indices.")
+    if not columns or any(column < 0 or column >= X.shape[1] for column in columns):
+        raise ValueError("columns must contain valid feature indices.")
 
-    pattern = {
-        "incomplete_vars": list(target_columns),
-        "mechanism": mechanism,
-    }
+    pattern = {"incomplete_vars": list(columns), "mechanism": mechanism}
     if mechanism == "MNAR":
-        pattern["weights"] = {column: 1 for column in target_columns}
+        pattern["weights"] = {c: 1 for c in columns}
+    return MultivariateAmputation(prop=missing_rate, patterns=[pattern], seed=seed).fit_transform(X)
 
-    return MultivariateAmputation(
-        prop=missing_rate,
-        patterns=[pattern],
-        seed=random_state,
-    ).fit_transform(X)
+#function to score the classifier on the test set and return accuracy, F1 score, log loss, MAE, and RMSE
+def score(clf, X_tr, y_tr, X_te, y_te):
+    clf.fit(X_tr, y_tr)
+    pred = clf.predict(X_te)
+    return {
+        "accuracy": accuracy_score(y_te, pred),
+        "f1": f1_score(y_te, pred, average="weighted"),
+        "log_loss": log_loss(y_te, np.clip(clf.predict_proba(X_te), 1e-15, 1), labels=[0, 1]),
+        "mae": mean_absolute_error(y_te, pred),
+        "rmse": mean_squared_error(y_te, pred) ** 0.5,
+    }
 
-# Load the breast cancer dataset and split it into training and testing sets
-breast_cancer = load_breast_cancer()
-X = breast_cancer.data
-y = breast_cancer.target
-target_names = breast_cancer.target_names
+#function to run the benchmark for the specified seeds and number of columns to mask
+def run(seeds, n_cols):
+    #load the breast cancer dataset
+    X, y = load_breast_cancer(return_X_y=True)
 
-# Define the features to mask and missing rates to test
-target_columns = (0, 1, 2) #how many features to mask (0, 1, 2) corresponds to the first three features in the dataset
-missing_rates = (0.05, 0.10, 0.20, 0.30, 0.50)
-plot_rates = (0, *missing_rates) # rates for plotting
-mechanisms = ("MCAR", "MAR", "MNAR")
-imputer_factories = {
-    "Mean": lambda: SimpleImputer(strategy="mean"),
-    "Median": lambda: SimpleImputer(strategy="median"),
-    "KNN": lambda: KNNImputer(n_neighbors=5),
-    "Random forest": lambda: IterativeImputer(
-        estimator=RandomForestRegressor(
-            n_estimators=30, random_state=42, n_jobs=-1
-        ),
-        max_iter=10,
-        random_state=42,
-        skip_complete=True, #skip complete cases to speed up imputation by 100x (200s -> 2s)
-    ),
-}
+    #define the columns to mask based on the number of columns specified
+    if n_cols < 1 or n_cols > X.shape[1]:
+        raise ValueError(f"n_cols must be between 1 and {X.shape[1]}.")
+    columns = tuple(range(n_cols))
 
-# Initialize dictionaries to store accuracy, runtime, F1 score, MAE, and RMSE results for each mechanism and imputer.
-accuracy_results = {
-    mechanism: {name: [] for name in imputer_factories}
-    for mechanism in mechanisms
-}
-runtime_results = {
-    mechanism: {name: [] for name in imputer_factories}
-    for mechanism in mechanisms
-}
-f1_results = {
-    mechanism: {name: [] for name in imputer_factories}
-    for mechanism in mechanisms
-}
-mae_results = {
-    mechanism: {name: [] for name in imputer_factories}
-    for mechanism in mechanisms
-}
-rmse_results = {
-    mechanism: {name: [] for name in imputer_factories}
-    for mechanism in mechanisms
-}
+    #initialize lists to store the results of imputation and classification
+    imp_rows, clf_rows = [], []
 
-# Split the dataset into training and testing sets
-x_train, x_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
+    #warm-up so first-call overhead (joblib, imports) is not billed to one imputer
+    warm = np.random.default_rng(0).normal(size=(60, 5))
+    warm[::4, 0] = np.nan
 
-# Run baseline model with no missing data to establish a reference point for accuracy and runtime.
-baseline_accuracies = {}
-baseline_f1_scores = {}
-baseline_runtimes = {}
-benchmark_rows = []
-for imputer_name, make_imputer in imputer_factories.items():
-    baseline_model = make_pipeline(
-        make_imputer(),
-        StandardScaler(),
-        LogisticRegression(random_state=42),
+    #run each imputer on the warm-up data to avoid first-call overhead affecting the benchmark results
+    for make in IMPUTERS.values():
+        make(0).fit_transform(warm)
+
+    #run the benchmark for each seed, missing rate, and mechanism
+    for seed in seeds:
+        print(f"seed {seed}", flush=True)
+        x_tr, x_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=seed, stratify=y)
+
+        #baseline: complete data, no imputation
+        sc = StandardScaler().fit(x_tr)
+
+        #run each classifier on the complete data and store the results
+        for cname, make_clf in CLASSIFIERS.items():
+            clf_rows.append({"seed": seed, "mechanism": "Baseline", "imputer": "None",
+                             "classifier": cname, "missing_rate": 0.0,
+                             **score(make_clf(seed), sc.transform(x_tr), y_tr, sc.transform(x_te), y_te)})
+
+        #run the benchmark for each missing rate and mechanism
+        for rate in MISSING_RATES:
+            for mech in MECHANISMS:
+                #simulate missingness in the training and testing sets
+                x_tr_m = simulate_missingness(x_tr, mech, rate, columns, seed)
+                x_te_m = simulate_missingness(x_te, mech, rate, columns, seed + 1000)
+                actual = np.isnan(np.vstack([x_tr_m[:, columns], x_te_m[:, columns]])).mean()
+
+                sc = StandardScaler().fit(x_tr_m)          # NaN-aware
+                s_tr, s_te = sc.transform(x_tr_m), sc.transform(x_te_m)
+
+                #impute once, then evaluate every classifier on the same imputed data
+                for iname, make_imp in IMPUTERS.items():
+                    imputer = make_imp(seed)
+                    start_time = time.perf_counter()
+                    i_tr = imputer.fit_transform(s_tr)
+                    i_te = imputer.transform(s_te)
+                    runtime_s = time.perf_counter() - start_time
+
+                    reconstructed = sc.inverse_transform(i_te)
+                    mask = np.isnan(x_te_m)
+                    if np.any(mask):
+                        mae = mean_absolute_error(x_te[mask], reconstructed[mask])
+                        rmse = mean_squared_error(x_te[mask], reconstructed[mask]) ** 0.5
+                    else:
+                        mae = rmse = 0.0
+
+                    imp_rows.append({"seed": seed, "mechanism": mech, "imputer": iname,
+                                     "missing_rate": rate, "actual_missing_rate": actual,
+                                     "mae": mae, "rmse": rmse, "runtime_s": runtime_s})
+
+                    for cname, make_clf in CLASSIFIERS.items():
+                        clf_rows.append({
+                            "seed": seed,
+                            "mechanism": mech,
+                            "imputer": iname,
+                            "classifier": cname,
+                            "missing_rate": rate,
+                            **score(make_clf(seed), i_tr, y_tr, i_te, y_te),
+                        })
+    return pd.DataFrame(imp_rows), pd.DataFrame(clf_rows)
+
+def line_panel(ax, df, col, imputers, title, logy=False):
+    for k, name in enumerate(imputers):
+        g = df[df.imputer == name].groupby("missing_rate")[col].agg(["mean", "std"])
+        ax.errorbar(
+            g.index,
+            g["mean"],
+            yerr=g["std"],
+            label=name,
+            marker="o",
+            capsize=3,
+        )
+    ax.set_title(title)
+    ax.set_xlabel("Missing rate")
+    if logy:
+        ax.set_yscale("log")
+
+def make_plots(imp_df, clf_df, out):
+    imputers = list(IMPUTERS)
+    mechanisms = list(MECHANISMS)
+    classifiers = list(CLASSIFIERS)
+
+    fig, axes = plt.subplots(
+        len(classifiers),
+        len(mechanisms),
+        figsize=(16, 8),
+        sharey="row",
     )
 
-    #counter for run time
-    start_time = time.perf_counter()
+    for row, classifier_name in enumerate(classifiers):
+        for column, mech in enumerate(mechanisms):
+            ax = axes[row, column]
+            panel = clf_df[
+                (clf_df.mechanism == mech)
+                & (clf_df.classifier == classifier_name)
+            ]
 
-    #baseline at 0%
-    baseline_model.fit(x_train, y_train)
-    baseline_predictions = baseline_model.predict(x_test)
-    baseline_runtime = time.perf_counter() - start_time
-    baseline_accuracy = accuracy_score(y_test, baseline_predictions)
-    baseline_f1 = f1_score(y_test, baseline_predictions, average="weighted")
-    baseline_accuracies[imputer_name] = baseline_accuracy
-    baseline_f1_scores[imputer_name] = baseline_f1
-    baseline_runtimes[imputer_name] = baseline_runtime
-    print(
-        f"Baseline (0% missing) | {imputer_name} | "
-        f"accuracy: {baseline_accuracy:.4f} | f1: {baseline_f1:.4f} | "
-        f"runtime: {baseline_runtime:.4f}s"
-    )
-
-    #benchmarking metrics
-    benchmark_rows.append({
-        "mechanism": "Baseline",
-        "imputer": imputer_name,
-        "missing_rate": 0,
-        "actual_missing_rate": 0,
-        "accuracy": baseline_accuracy,
-        "f1": baseline_f1,
-        "mae": 0.0,
-        "rmse": 0.0,
-        "runtime_seconds": baseline_runtime,
-    })
-
-# Compare imputation methods for each missing rate and mechanism.
-for missing_rate in missing_rates:
-    for mechanism in mechanisms:
-        x_train_missing = simulate_missingness(
-            x_train,
-            mechanism,
-            missing_rate=missing_rate,
-            target_columns=target_columns,
-            random_state=42,
-        )
-        x_test_missing = simulate_missingness(
-            x_test,
-            mechanism,
-            missing_rate=missing_rate,
-            target_columns=target_columns,
-            random_state=43,
-        )
-        # Calculate the actual missing rate across the selected features in both training and testing sets.
-        actual_missing_rate = np.isnan(
-            np.concatenate(
-                (
-                    x_train_missing[:, target_columns],
-                    x_test_missing[:, target_columns],
+            for name in imputers:
+                group = panel[panel.imputer == name].groupby("missing_rate")["accuracy"].agg(
+                    ["mean", "std"]
                 )
+                ax.errorbar(
+                    group.index * 100,
+                    group["mean"],
+                    yerr=group["std"].fillna(0),
+                    label=name,
+                    marker="o",
+                    capsize=3,
+                )
+
+            baseline = clf_df[
+                (clf_df.mechanism == "Baseline")
+                & (clf_df.classifier == classifier_name)
+            ]["accuracy"].mean()
+            ax.axhline(
+                baseline,
+                color="black",
+                linestyle="--",
+                linewidth=1,
+                label="No-missing baseline",
             )
-        ).mean()
 
-        # Run each imputer and evaluate the model's performance.
-        for imputer_name, make_imputer in imputer_factories.items():
-            model = make_pipeline(
-                make_imputer(),
-                StandardScaler(),
-                LogisticRegression(random_state=42),
-            )
+            ax.set_title(f"{classifier_name} - {mech}")
+            ax.set_xlabel("Missing rate (%)")
+            ax.set_xticks([10, 20, 30, 40, 50])
+            ax.set_xlim(2.5, 52.5)
+            ax.set_ylabel("Accuracy (mean ± std)")
+            if classifier_name == "Logistic Regression":
+                ax.set_ylim(0.965, 0.997)
+            else:
+                ax.set_ylim(0.895, 0.972)
+            ax.grid(alpha=0.3)
+            ax.legend(title="Imputer", fontsize=8)
 
-            #identify the start time for the model fitting and prediction process
-            start_time = time.perf_counter()
+    plt.tight_layout()
+    plt.savefig(out / "accuracy_plot.png", dpi=200)
+    plt.close(fig)
 
-            #model fitting and prediction
-            model.fit(x_train_missing, y_train)
-            y_pred = model.predict(x_test_missing)
-            runtime = time.perf_counter() - start_time
-            accuracy = accuracy_score(y_test, y_pred)
-            f1 = f1_score(y_test, y_pred, average="weighted")
-            accuracy_results[mechanism][imputer_name].append(accuracy)
-            f1_results[mechanism][imputer_name].append(f1)
-            runtime_results[mechanism][imputer_name].append(runtime)
+    # Create a figure with subplots for each mechanism
+    fig, axes = plt.subplots(1, len(mechanisms), figsize=(16, 5), sharey=True)
 
-            # Calculate MAE and RMSE for the imputed values compared to the original values in the test set.
-            imputer = make_imputer()
-            imputer.fit(x_train_missing)
-            imputed_test = imputer.transform(x_test_missing)
-            mask = np.isnan(x_test_missing)
-            original_values = x_test[mask]
-            imputed_values = imputed_test[mask]
-            mae = mean_absolute_error(original_values, imputed_values)
-            rmse = mean_squared_error(original_values, imputed_values) ** 0.5
-            mae_results[mechanism][imputer_name].append(mae)
-            rmse_results[mechanism][imputer_name].append(rmse)
+    # Plot reconstruction error (MAE) for each mechanism
+    for ax, mech in zip(axes, mechanisms):
+        line_panel(ax, imp_df[imp_df.mechanism == mech], "mae", imputers, f"Reconstruction Error (MAE) ({mech})")
+        ax.set_ylabel("MAE")
+        ax.grid(alpha=0.3)
+        ax.legend(title="Imputer")
 
-            # Print the results for each combination of mechanism, imputer, and missing rate.
-            print(
-                f"{mechanism} | {imputer_name} | requested: {missing_rate:.0%} | "
-                f"actual: {actual_missing_rate:.1%} across selected features | "
-                f"accuracy: {accuracy:.4f} | f1: {f1:.4f} | "
-                f"MAE: {mae:.4f} | RMSE: {rmse:.4f} | runtime: {runtime:.4f}s"
-            )
-            benchmark_rows.append({
-                "mechanism": mechanism,
-                "imputer": imputer_name,
-                "missing_rate": missing_rate,
-                "actual_missing_rate": actual_missing_rate,
-                "accuracy": accuracy,
-                "f1": f1,
-                "mae": mae,
-                "rmse": rmse,
-                "runtime_seconds": runtime,
-            })
+    plt.tight_layout()
+    plt.savefig(out / "reconstruction_error_plot.png", dpi=200)
+    plt.close(fig)
 
-for mechanism in mechanisms:
-    for imputer_name in imputer_factories:
-        accuracy_results[mechanism][imputer_name].insert(
-            0, baseline_accuracies[imputer_name]
-        )
-        f1_results[mechanism][imputer_name].insert(
-            0, baseline_f1_scores[imputer_name]
-        )
-        runtime_results[mechanism][imputer_name].insert(
-            0, baseline_runtimes[imputer_name]
-        )
-        mae_results[mechanism][imputer_name].insert(0, 0.0)
-        rmse_results[mechanism][imputer_name].insert(0, 0.0)
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seeds", type=int, default=10)
+    ap.add_argument("--n-cols", type=int, default=3, help="mask the first N features")
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results"),
+                    help="output folder (default: <folder of main.py>/results)")
+    a = ap.parse_args()
+    if a.seeds < 1:
+        ap.error("--seeds must be at least 1")
 
-# Save benchmark results to a CSV file for further analysis or reporting.
-with open("benchmark_results.csv", "w", newline="", encoding="utf-8") as output_file:
-    fieldnames = [
-        "mechanism", "imputer", "missing_rate", "actual_missing_rate",
-        "accuracy", "f1", "mae", "rmse", "runtime_seconds",
-    ]
-    writer = csv.DictWriter(output_file, fieldnames=fieldnames)
-    writer.writeheader()
-    writer.writerows(benchmark_rows)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
 
-#plots
-fig, axes = plt.subplots(1, len(mechanisms), figsize=(16, 5), sharey=True)
-positions = np.arange(len(plot_rates))
-bar_width = 0.8 / len(imputer_factories)
+    imp_df, clf_df = run(range(a.seeds), a.n_cols)
+    imp_df.to_csv(out / "imputation_raw.csv", index=False)
+    clf_df.to_csv(out / "classification_raw.csv", index=False)
 
-#accuracy plot
-for ax, mechanism in zip(axes, mechanisms):
-    for index, (imputer_name, accuracies) in enumerate(
-        accuracy_results[mechanism].items()
-    ):
-        ax.bar(
-            positions + (index - (len(imputer_factories) - 1) / 2) * bar_width,
-            accuracies,
-            bar_width,
-            label=imputer_name,
-        )
-    ax.set_title(mechanism)
-    ax.set_xlabel("Missing rate (%)")
-    ax.set_xticks(positions, [f"{rate:.0%}" for rate in plot_rates])
-    ax.grid(axis="y", alpha=0.3)
-    ax.legend(title="Imputer")
+    keys = ["mechanism", "imputer", "missing_rate"]
+    summary = (imp_df.groupby(keys)[["actual_missing_rate", "mae", "rmse", "runtime_s"]]
+               .agg(["mean", "std"]))
+    summary.columns = ["_".join(c) for c in summary.columns]
+    clf_sum = (clf_df.groupby(keys + ["classifier"])[["accuracy", "f1", "log_loss"]]
+               .agg(["mean", "std"]))
+    clf_sum.columns = ["_".join(c) for c in clf_sum.columns]
+    summary.round(4).to_csv(out / "imputation_summary.csv")
+    clf_sum.round(4).to_csv(out / "classification_summary.csv")
 
-axes[0].set_ylabel("Accuracy")
-fig.suptitle("Classification accuracy by imputation method")
-fig.tight_layout()
-plt.ylim(0.9, 1.0) # Set y-axis limits 90% to 100% for better visualization of accuracy differences
-plt.show()
+    make_plots(imp_df, clf_df, out)
+    print(f"Done. Files written to {out.resolve()}")
 
-#runtime plot
-runtime_fig, runtime_axes = plt.subplots(
-    1, len(mechanisms), figsize=(18, 5)
-)
-rate_labels = [f"{rate:.0%}" for rate in plot_rates]
-for ax, mechanism in zip(runtime_axes, mechanisms):
-    row_labels = list(runtime_results[mechanism])
-    cell_values = [
-        [f"{runtime:.4f}" for runtime in runtime_results[mechanism][imputer_name]]
-        for imputer_name in row_labels
-    ]
-    ax.set_title(mechanism)
-    ax.axis("off")
-    table = ax.table(
-        cellText=cell_values,
-        rowLabels=row_labels,
-        colLabels=rate_labels,
-        cellLoc="center",
-        rowLoc="center",
-        loc="center",
-    )
-    table.auto_set_font_size(False)
-    table.set_fontsize(9)
-    table.scale(1, 1.8)
-
-runtime_fig.suptitle("Fit-and-predict runtime (seconds) by missingness mechanism")
-runtime_fig.text(
-    0.5,
-    0.04,
-    "Elapsed wall-clock time for model fitting and prediction; "
-    "missingness simulation is excluded.",
-    ha="center",
-)
-runtime_fig.tight_layout(rect=(0, 0.1, 1, 0.9))
-plt.show()
+#run
+if __name__ == "__main__":
+    main()

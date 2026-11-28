@@ -1,0 +1,153 @@
+mechanism,imputer,missing_rate,classifier,accuracy_mean,accuracy_std,f1_mean,f1_std,log_loss_mean,log_loss_std
+Baseline,None,0.0,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+Baseline,None,0.0,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0636,0.0199
+MAR,Iterative,0.05,Decision Tree,0.9518,0.0186,0.9517,0.0184,1.6663,0.6427
+MAR,Iterative,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0637,0.0199
+MAR,Iterative,0.1,Decision Tree,0.9518,0.0186,0.9517,0.0184,1.6663,0.6427
+MAR,Iterative,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0638,0.0199
+MAR,Iterative,0.2,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,Iterative,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0634,0.0203
+MAR,Iterative,0.3,Decision Tree,0.943,0.0062,0.9432,0.0059,1.9693,0.2142
+MAR,Iterative,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0634,0.02
+MAR,Iterative,0.5,Decision Tree,0.9386,0.0,0.9389,0.0002,2.1208,0.0
+MAR,Iterative,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0618,0.0206
+MAR,KNN,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,KNN,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0642,0.0196
+MAR,KNN,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,KNN,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0642,0.0196
+MAR,KNN,0.2,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,KNN,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0636,0.0182
+MAR,KNN,0.3,Decision Tree,0.9386,0.0,0.9387,0.0004,2.1208,0.0
+MAR,KNN,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0639,0.0189
+MAR,KNN,0.5,Decision Tree,0.9386,0.0124,0.9387,0.0126,2.1208,0.4285
+MAR,KNN,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0616,0.0189
+MAR,Mean,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,Mean,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0635,0.0199
+MAR,Mean,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,Mean,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0636,0.0201
+MAR,Mean,0.2,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,Mean,0.2,Logistic Regression,0.9825,0.0,0.9824,0.0,0.0646,0.017
+MAR,Mean,0.3,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,Mean,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0646,0.0179
+MAR,Mean,0.5,Decision Tree,0.943,0.0062,0.9429,0.0059,1.9693,0.2142
+MAR,Mean,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0638,0.0158
+MAR,Median,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,Median,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0635,0.0195
+MAR,Median,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,Median,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0636,0.0198
+MAR,Median,0.2,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,Median,0.2,Logistic Regression,0.9825,0.0,0.9824,0.0,0.0653,0.0152
+MAR,Median,0.3,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MAR,Median,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0653,0.017
+MAR,Median,0.5,Decision Tree,0.9386,0.0124,0.9386,0.012,2.1208,0.4285
+MAR,Median,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0639,0.016
+MAR,Random forest,0.05,Decision Tree,0.9561,0.0124,0.9562,0.0121,1.5149,0.4285
+MAR,Random forest,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0638,0.0198
+MAR,Random forest,0.1,Decision Tree,0.9561,0.0124,0.9562,0.0121,1.5149,0.4285
+MAR,Random forest,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0638,0.0198
+MAR,Random forest,0.2,Decision Tree,0.9474,0.0,0.9475,0.0002,1.8178,0.0
+MAR,Random forest,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0638,0.0205
+MAR,Random forest,0.3,Decision Tree,0.943,0.0062,0.9432,0.0059,1.9693,0.2142
+MAR,Random forest,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0653,0.0204
+MAR,Random forest,0.5,Decision Tree,0.9254,0.0186,0.9257,0.018,2.5753,0.6427
+MAR,Random forest,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0631,0.0231
+MCAR,Iterative,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Iterative,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0637,0.0199
+MCAR,Iterative,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Iterative,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0628,0.0206
+MCAR,Iterative,0.2,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Iterative,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0629,0.0197
+MCAR,Iterative,0.3,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Iterative,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0628,0.02
+MCAR,Iterative,0.5,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Iterative,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0626,0.0192
+MCAR,KNN,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,KNN,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0639,0.02
+MCAR,KNN,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,KNN,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0623,0.0192
+MCAR,KNN,0.2,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,KNN,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0636,0.0189
+MCAR,KNN,0.3,Decision Tree,0.943,0.0062,0.9432,0.0059,1.9693,0.2142
+MCAR,KNN,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.065,0.0174
+MCAR,KNN,0.5,Decision Tree,0.9386,0.0124,0.9387,0.0126,2.1208,0.4285
+MCAR,KNN,0.5,Logistic Regression,0.9825,0.0,0.9824,0.0,0.0646,0.0166
+MCAR,Mean,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Mean,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0632,0.0204
+MCAR,Mean,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Mean,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0632,0.0198
+MCAR,Mean,0.2,Decision Tree,0.943,0.0062,0.9432,0.0059,1.9693,0.2142
+MCAR,Mean,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0648,0.018
+MCAR,Mean,0.3,Decision Tree,0.9386,0.0,0.9389,0.0002,2.1208,0.0
+MCAR,Mean,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0642,0.0179
+MCAR,Mean,0.5,Decision Tree,0.9342,0.0062,0.9344,0.0061,2.2723,0.2142
+MCAR,Mean,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0646,0.0175
+MCAR,Median,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Median,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0635,0.0198
+MCAR,Median,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Median,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0634,0.0179
+MCAR,Median,0.2,Decision Tree,0.943,0.0062,0.9432,0.0059,1.9693,0.2142
+MCAR,Median,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.066,0.0183
+MCAR,Median,0.3,Decision Tree,0.9386,0.0,0.9389,0.0002,2.1208,0.0
+MCAR,Median,0.3,Logistic Regression,0.9825,0.0,0.9824,0.0,0.0649,0.0173
+MCAR,Median,0.5,Decision Tree,0.9342,0.0062,0.9344,0.0061,2.2723,0.2142
+MCAR,Median,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0649,0.0172
+MCAR,Random forest,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Random forest,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0637,0.0197
+MCAR,Random forest,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Random forest,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0629,0.0206
+MCAR,Random forest,0.2,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MCAR,Random forest,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0635,0.02
+MCAR,Random forest,0.3,Decision Tree,0.9474,0.0,0.9475,0.0002,1.8178,0.0
+MCAR,Random forest,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0631,0.0209
+MCAR,Random forest,0.5,Decision Tree,0.943,0.0062,0.943,0.0065,1.9693,0.2142
+MCAR,Random forest,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0624,0.0196
+MNAR,Iterative,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,Iterative,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0638,0.0199
+MNAR,Iterative,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,Iterative,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0631,0.0208
+MNAR,Iterative,0.2,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,Iterative,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0632,0.0202
+MNAR,Iterative,0.3,Decision Tree,0.9474,0.0248,0.9474,0.0245,1.8178,0.8569
+MNAR,Iterative,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0636,0.0207
+MNAR,Iterative,0.5,Decision Tree,0.9474,0.0,0.9475,0.0002,1.8178,0.0
+MNAR,Iterative,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0632,0.02
+MNAR,KNN,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,KNN,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0643,0.0197
+MNAR,KNN,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,KNN,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0625,0.0196
+MNAR,KNN,0.2,Decision Tree,0.9474,0.0124,0.9475,0.012,1.8178,0.4285
+MNAR,KNN,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.063,0.0192
+MNAR,KNN,0.3,Decision Tree,0.943,0.0186,0.9431,0.0183,1.9693,0.6427
+MNAR,KNN,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0658,0.0222
+MNAR,KNN,0.5,Decision Tree,0.9254,0.0186,0.9259,0.0178,2.5753,0.6427
+MNAR,KNN,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0625,0.0196
+MNAR,Mean,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,Mean,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0635,0.0199
+MNAR,Mean,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,Mean,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0631,0.019
+MNAR,Mean,0.2,Decision Tree,0.9474,0.0124,0.9475,0.012,1.8178,0.4285
+MNAR,Mean,0.2,Logistic Regression,0.9825,0.0,0.9824,0.0,0.0662,0.0168
+MNAR,Mean,0.3,Decision Tree,0.9342,0.0062,0.9344,0.0061,2.2723,0.2142
+MNAR,Mean,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0634,0.0194
+MNAR,Mean,0.5,Decision Tree,0.9386,0.0,0.9389,0.0002,2.1208,0.0
+MNAR,Mean,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0628,0.0184
+MNAR,Median,0.05,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,Median,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0638,0.0193
+MNAR,Median,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,Median,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0635,0.0174
+MNAR,Median,0.2,Decision Tree,0.9474,0.0124,0.9475,0.012,1.8178,0.4285
+MNAR,Median,0.2,Logistic Regression,0.9825,0.0,0.9824,0.0,0.0668,0.0161
+MNAR,Median,0.3,Decision Tree,0.9342,0.0062,0.9344,0.0061,2.2723,0.2142
+MNAR,Median,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0634,0.0195
+MNAR,Median,0.5,Decision Tree,0.9386,0.0,0.9389,0.0002,2.1208,0.0
+MNAR,Median,0.5,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0628,0.0184
+MNAR,Random forest,0.05,Decision Tree,0.943,0.0062,0.9432,0.0059,1.9693,0.2142
+MNAR,Random forest,0.05,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0639,0.0199
+MNAR,Random forest,0.1,Decision Tree,0.9518,0.0186,0.9519,0.0182,1.6663,0.6427
+MNAR,Random forest,0.1,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0633,0.0207
+MNAR,Random forest,0.2,Decision Tree,0.943,0.0062,0.9432,0.0059,1.9693,0.2142
+MNAR,Random forest,0.2,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0644,0.0199
+MNAR,Random forest,0.3,Decision Tree,0.9474,0.0,0.9475,0.0002,1.8178,0.0
+MNAR,Random forest,0.3,Logistic Regression,0.9868,0.0062,0.9868,0.0063,0.0648,0.0238
+MNAR,Random forest,0.5,Decision Tree,0.943,0.0062,0.9432,0.0059,1.9693,0.2142
+MNAR,Random forest,0.5,Logistic Regression,0.9825,0.0,0.9824,0.0001,0.0629,0.0189
