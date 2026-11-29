@@ -23,7 +23,7 @@ MCAR, MAR, MNAR simulation: https://rianneschouten.github.io/pyampute/build/html
 ## Run
 ```
 pip install -r requirements.txt
-python main.py --seeds 10 --n-cols 3
+python main.py --seeds 10 --n-cols 3 --out results/results_3cols
 python main.py --seeds 10 --n-cols 10 --out results/results_10cols
 ```
 Default output folder is `results/` next to `main.py` (change with `--out`).
